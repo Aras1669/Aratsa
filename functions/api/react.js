@@ -1,5 +1,5 @@
 // /api/react: beğeni, yorum, silme isteği (hepsi oturum anahtarı ister). Şikayet: /api/sikayet
-import { json, readBody, getUser, now, limited, bump } from '../_lib.js';
+import { json, readBody, getUser, now, limited, bump, isPostId } from '../_lib.js';
 
 export async function onRequestPost({ request, env }) {
   const user = await getUser(request, env);
@@ -8,7 +8,7 @@ export async function onRequestPost({ request, env }) {
   if (await limited(env, 'react:' + user.id, 60)) return json({ error: 'Çok hızlı işlem yapıyorsunuz, biraz bekleyin.' }, 429);
   await bump(env, 'react:' + user.id, 60e3);
   const db = env.DB;
-  const post = typeof id === 'string' ? await db.prepare('SELECT id, kullanici_id FROM gonderiler WHERE id = ? AND silinme_istegi IS NULL').bind(id).first() : null;
+  const post = isPostId(id) ? await db.prepare('SELECT id, kullanici_id FROM gonderiler WHERE id = ? AND silinme_istegi IS NULL').bind(id).first() : null;
   if (!post) return json({ error: 'Gönderi bulunamadı.' }, 404);
 
   if (action === 'like') {

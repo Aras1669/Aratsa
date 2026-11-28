@@ -1,4 +1,4 @@
-import { json, readBody, readPw64, validPw64, decodePw, createSession, pub, sha, limited, bump, now, validUsername } from '../../_lib.js';
+import { json, readBody, readPw64, validPw64, decodePw, createSession, pub, sha, limited, bump, now, validUsername, sessionCookie } from '../../_lib.js';
 import { checkCode } from '../../_kod.js';
 
 export async function onRequestPost({ request, env }) {
@@ -22,5 +22,5 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Bu e-posta veya kullanıcı adı zaten kayıtlı.' }, 409);
   }
   await bump(env, rk, 3600e3);
-  return json({ success: true, token: await createSession(env, id), user: pub({ id, kullanici_adi: isim, eposta: mail }) }, 201);
+  return json({ success: true, user: pub({ id, kullanici_adi: isim, eposta: mail }) }, 201, { 'Set-Cookie': sessionCookie(await createSession(env, id)) });
 }

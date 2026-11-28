@@ -1,5 +1,14 @@
 export const json = (d, s = 200, h = {}) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json', ...h } });
-export const readBody = async (r) => { try { return await r.json(); } catch { return {}; } };
+// Gövde yalnızca düz bir nesne olabilir. İçinde sadece metin, sayı, doğru/yanlış ve null kabul edilir (iç içe nesne ve dizi atılır).
+export const readBody = async (r) => {
+  try {
+    const j = await r.json();
+    if (!j || typeof j !== 'object' || Array.isArray(j)) return {};
+    const out = {};
+    for (const [k, v] of Object.entries(j)) if (v === null || ['string', 'number', 'boolean'].includes(typeof v)) out[k] = v;
+    return out;
+  } catch { return {}; }
+};
 export const N = (s) => String(s || '').toLowerCase();
 export const now = () => new Date().toISOString();
 export const ago = (ms) => new Date(Date.now() - ms).toISOString();
@@ -23,7 +32,7 @@ export async function createSession(env, userId) {
   return token;
 }
 export async function getUser(request, env) {
-  const t = (request.headers.get('Authorization') || '').replace('Bearer ', '').trim();
+  const t = readCookie(request, COOKIE);
   if (t.length < 40 || !env.DB) return null;
   return env.DB.prepare('SELECT k.id AS id, k.kullanici_adi AS username, k.eposta AS email FROM oturumlar o JOIN kullanicilar k ON k.id = o.kullanici_id WHERE o.token_ozeti = ? AND o.bitis > ? AND k.durum = \'aktif\'').bind(await sha(t), now()).first();
 }
@@ -41,3 +50,28 @@ export const mediaOk = (env, url) => {
   const m = /^https:\/\/res\.cloudinary\.com\/([\w-]+)\/(image|video)\/upload\/[^\s"'<>]{1,800}$/i.exec(String(url));
   return !!m && (!env.CLOUDINARY_CLOUD_NAME || m[1] === env.CLOUDINARY_CLOUD_NAME);
 };
+
+// Oturum yalnızca HttpOnly + Secure + SameSite=Strict çerezde taşınır (JavaScript okuyamaz, başka site gönderemez)
+export const COOKIE = '__Host-aratsa_s';
+export const readCookie = (request, name) => { for (const p of (request.headers.get('Cookie') || '').split(';')) { const i = p.indexOf('='); if (i > 0 && p.slice(0, i).trim() === name) return p.slice(i + 1).trim(); } return ''; };
+export const sessionCookie = (token) => `${COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=2592000`;
+export const clearCookie = () => `${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`;
+
+// Cloudflare Turnstile. null = ayarsız, true/false = sonuç. TURNSTILE_DISABLED=1 bilinçli kapatmadır.
+export async function verifyTurnstile(env, token, ip) {
+  if (env.TURNSTILE_DISABLED === '1') return true;
+  if (!env.TURNSTILE_SECRET) return null;
+  if (!token || String(token).length > 2048) return false;
+  const fd = new FormData();
+  fd.append('secret', env.TURNSTILE_SECRET); fd.append('response', String(token)); if (ip) fd.append('remoteip', ip);
+  try { return !!(await (await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: fd })).json()).success; } catch { return false; }
+}
+
+
+// Giriş doğrulama (izinli liste): kimlikler ve adlar yalnızca beklenen biçimde kabul edilir. SQL'e her zaman bind ile gider.
+export const isPostId = (s) => typeof s === 'string' && /^post_[a-f0-9]{14}$/.test(s);
+export const isStoryId = (s) => typeof s === 'string' && /^st_[a-f0-9]{14}$/.test(s);
+export const isName = (s) => typeof s === 'string' && /^[A-Za-z0-9_.]{1,40}$/.test(s);
+// Zararlı yazılım taraması her yüklemede açıktır. Yalnızca MALWARE_SCAN_DISABLED=1 ile bilinçli kapatılır.
+export const scanOn = (env) => env.MALWARE_SCAN_DISABLED !== '1';
+export const scanKind = (env) => env.MALWARE_KIND || 'perception_point';

@@ -18,7 +18,7 @@
 <body>
 
   <div class="app-container">
-    <header class="mobile-top"><span class="logo-text">Aratsa</span><div><button type="button" class="icon-btn" onclick="handleNavClick('notifications')" aria-label="Bildirimler"><i class="fa-regular fa-heart"></i></button><button type="button" class="icon-btn" onclick="openDM()" aria-label="Mesajlar"><i class="fa-regular fa-paper-plane"></i></button></div></header>
+    <header class="mobile-top"><span class="logo-text">Aratsa</span><div><button type="button" class="icon-btn" data-on-click="handleNavClick('notifications')" aria-label="Bildirimler"><i class="fa-regular fa-heart"></i></button><button type="button" class="icon-btn" data-on-click="openDM()" aria-label="Mesajlar"><i class="fa-regular fa-paper-plane"></i></button></div></header>
     <!-- SOL KENAR ÇUBUĞU (SIDEBAR) -->
     <aside class="sidebar">
       <div class="logo">
@@ -26,28 +26,28 @@
       </div>
 
       <nav class="nav-menu">
-        <button type="button" class="nav-item active" onclick="handleNavClick('home', this)">
+        <button type="button" class="nav-item active" data-on-click="handleNavClick('home', this)">
           <i class="fa-solid fa-house"></i> <span>Ana Sayfa</span>
         </button>
-        <button type="button" class="nav-item" onclick="handleNavClick('search', this)">
+        <button type="button" class="nav-item" data-on-click="handleNavClick('search', this)">
           <i class="fa-solid fa-magnifying-glass"></i> <span>Ara</span>
         </button>
-        <button type="button" class="nav-item" onclick="handleNavClick('explore', this)">
+        <button type="button" class="nav-item" data-on-click="handleNavClick('explore', this)">
           <i class="fa-regular fa-compass"></i> <span>Keşfet</span>
         </button>
-        <button type="button" class="nav-item" onclick="handleNavClick('reels', this)">
+        <button type="button" class="nav-item" data-on-click="handleNavClick('reels', this)">
           <i class="fa-solid fa-clapperboard"></i> <span>Reels</span>
         </button>
-        <button type="button" class="nav-item" onclick="openDM()">
+        <button type="button" class="nav-item" data-on-click="openDM()">
           <i class="fa-regular fa-paper-plane"></i> <span>Mesajlar</span>
         </button>
-        <button type="button" class="nav-item" onclick="handleNavClick('notifications', this)">
+        <button type="button" class="nav-item" data-on-click="handleNavClick('notifications', this)">
           <i class="fa-regular fa-heart"></i> <span>Bildirimler</span>
         </button>
-        <button type="button" class="nav-item" id="nav-create-btn" onclick="handleCreatePostClick()">
+        <button type="button" class="nav-item" id="nav-create-btn" data-on-click="handleCreatePostClick()">
           <i class="fa-regular fa-square-plus"></i> <span>Oluştur</span>
         </button>
-        <button type="button" class="nav-item" id="nav-profile-btn" onclick="handleProfileNavClick()">
+        <button type="button" class="nav-item" id="nav-profile-btn" data-on-click="handleProfileNavClick()">
           <i class="fa-regular fa-user"></i> <span id="nav-profile-text">Giriş Yap</span>
         </button>
       </nav>
@@ -71,7 +71,7 @@
             <i class="fa-solid fa-camera"></i>
             <h3>Henüz Gönderi Yok</h3>
             <p>Aratsa akışı şu an boş. Fotoğraf veya video yükleyerek ilk gönderiyi sen paylaş!</p>
-            <button type="button" class="primary-btn" id="empty-create-btn" onclick="handleCreatePostClick()">İlk Gönderiyi Paylaş</button>
+            <button type="button" class="primary-btn" id="empty-create-btn" data-on-click="handleCreatePostClick()">İlk Gönderiyi Paylaş</button>
           </div>
         </section>
       </div>
@@ -85,14 +85,14 @@
             <span class="user-sub" id="sidebar-account-sub">Gönderi paylaşmak için oturum açın</span>
           </div>
           <div class="account-btn-group">
-            <button type="button" class="auth-action-link" onclick="openAuthModal('login')">Giriş Yap</button>
+            <button type="button" class="auth-action-link" data-on-click="openAuthModal('login')">Giriş Yap</button>
             <span class="divider">•</span>
-            <button type="button" class="auth-action-link highlight" onclick="openAuthModal('register')">Kayıt Ol</button>
+            <button type="button" class="auth-action-link highlight" data-on-click="openAuthModal('register')">Kayıt Ol</button>
           </div>
         </div>
 
         <div class="footer-meta">
-          <p><a href="javascript:void(0)" onclick="openLegalModal()" style="color: inherit; text-decoration: none;">Topluluk Kuralları • Yasal Haklar • Güvenlik</a></p>
+          <p><a href="#" data-on-click="openLegalModal()" style="color: inherit; text-decoration: none;">Topluluk Kuralları • Yasal Haklar • Güvenlik</a></p>
           <p class="copyright">© 2026 ARATSA • TÜM HAKLARI SAKLIDIR</p>
         </div>
       </aside>
@@ -104,19 +104,20 @@
     <div class="modal-box auth-box">
       <div class="modal-header">
         <h3 id="auth-modal-title">Aratsa'ya Giriş Yap</h3>
-        <button type="button" class="close-modal-btn" onclick="closeAuthModal()"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" class="close-modal-btn" data-on-click="closeAuthModal()"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="modal-body">
         <div class="auth-segmented-switch">
-          <button type="button" class="segmented-btn active" id="tab-login" onclick="switchAuthTab('login')">
+          <button type="button" class="segmented-btn active" id="tab-login" data-on-click="switchAuthTab('login')">
             <i class="fa-solid fa-right-to-bracket"></i> Giriş Yap
           </button>
-          <button type="button" class="segmented-btn" id="tab-register" onclick="switchAuthTab('register')">
+          <button type="button" class="segmented-btn" id="tab-register" data-on-click="switchAuthTab('register')">
             <i class="fa-solid fa-user-plus"></i> Kayıt Ol
           </button>
         </div>
 
-        <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+        <div id="ts-auth" class="ts-box" style="display: none;"></div>
+        <form id="auth-form" data-on-submit="handleAuthSubmit(event)">
           <div class="form-group" id="group-username" style="display: none;">
             <label>Kullanıcı Adı:</label>
             <input type="text" id="auth-username" placeholder="kullanici_adi (a-z, 0-9, _ ve .)" maxlength="20" autocomplete="off" autocapitalize="off">
@@ -137,7 +138,7 @@
           </div>
           <div class="auth-error-msg" id="auth-error"></div>
           <button type="submit" class="primary-btn full-width" id="auth-submit-btn">Giriş Yap</button>
-          <button type="button" class="auth-action-link forgot-link" id="forgot-link" onclick="openReset()">Şifremi unuttum</button>
+          <button type="button" class="auth-action-link forgot-link" id="forgot-link" data-on-click="openReset()">Şifremi unuttum</button>
         </form>
 
         <div id="verify-step-box" style="display: none;">
@@ -150,11 +151,11 @@
             <input type="text" id="verify-code-input" maxlength="6" placeholder="000000" class="verify-code-field">
           </div>
           <div class="auth-error-msg" id="verify-error"></div>
-          <button type="button" class="primary-btn full-width" onclick="confirmVerificationCode()">Hesabı Onayla ve Giriş Yap</button>
+          <button type="button" class="primary-btn full-width" data-on-click="confirmVerificationCode()">Hesabı Onayla ve Giriş Yap</button>
           <div style="text-align: center; margin-top: 12px;">
-            <button type="button" class="auth-action-link" onclick="resendVerificationCode()">Tekrar Gönder</button>
+            <button type="button" class="auth-action-link" data-on-click="resendVerificationCode()">Tekrar Gönder</button>
             <span style="color:#ccc;"> • </span>
-            <button type="button" class="auth-action-link" onclick="cancelVerification()">Geri Dön</button>
+            <button type="button" class="auth-action-link" data-on-click="cancelVerification()">Geri Dön</button>
           </div>
         </div>
       </div>
@@ -165,10 +166,10 @@
   <div class="modal-overlay" id="post-options-modal">
     <div class="modal-box options-box">
       <div class="options-menu">
-        <button type="button" class="option-btn danger" id="opt-delete-btn" style="display: none;" onclick="confirmDeleteCurrentPost()">Gönderiyi Sil</button>
-        <button type="button" class="option-btn danger" onclick="openReportModalFromOptions()">Şikayet Et</button>
-        <button type="button" class="option-btn" onclick="copyCurrentPostLink()">Bağlantıyı Kopyala</button>
-        <button type="button" class="option-btn cancel" onclick="closePostOptionsModal()">İptal</button>
+        <button type="button" class="option-btn danger" id="opt-delete-btn" style="display: none;" data-on-click="confirmDeleteCurrentPost()">Gönderiyi Sil</button>
+        <button type="button" class="option-btn danger" data-on-click="openReportModalFromOptions()">Şikayet Et</button>
+        <button type="button" class="option-btn" data-on-click="copyCurrentPostLink()">Bağlantıyı Kopyala</button>
+        <button type="button" class="option-btn cancel" data-on-click="closePostOptionsModal()">İptal</button>
       </div>
     </div>
   </div>
@@ -178,12 +179,12 @@
     <div class="modal-box">
       <div class="modal-header">
         <h3 id="create-title">Yeni Gönderi Paylaş</h3>
-        <button type="button" class="close-modal-btn" onclick="closeCreateModal()"><i class="fa-solid fa-xmark"></i></button>
+        <button type="button" class="close-modal-btn" data-on-click="closeCreateModal()"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="modal-body">
-        <div class="seg" id="create-mode"><button type="button" class="seg-btn active" data-mode="post" onclick="setCreateMode('post')">Gönderi</button><button type="button" class="seg-btn" data-mode="story" onclick="setCreateMode('story')">Hikaye (24 saat)</button></div>
+        <div class="seg" id="create-mode"><button type="button" class="seg-btn active" data-mode="post" data-on-click="setCreateMode('post')">Gönderi</button><button type="button" class="seg-btn" data-mode="story" data-on-click="setCreateMode('story')">Hikaye (24 saat)</button></div>
         <div class="media-type-selector seg"><label class="seg-opt"><input type="radio" name="media-type" value="image" checked id="radio-image"> Fotoğraf</label><label class="seg-opt"><input type="radio" name="media-type" value="video" id="radio-video"> Video</label></div>
-        <label class="file-drop-area" id="file-drop-zone"><i class="fa-solid fa-cloud-arrow-up"></i><span id="file-label-text">Dosya seç</span><input type="file" id="media-file-input" accept="image/*,video/mp4,video/webm,video/quicktime" style="display: none;" onchange="handleFileSelect(this)"></label>
+        <label class="file-drop-area" id="file-drop-zone"><i class="fa-solid fa-cloud-arrow-up"></i><span id="file-label-text">Dosya seç</span><input type="file" id="media-file-input" accept="image/*,video/mp4,video/webm,video/quicktime" style="display: none;" data-on-change="handleFileSelect(this)"></label>
         <input type="hidden" id="new-media-url">
         <div class="form-group" style="margin-top: 12px;">
           <label>Açıklama:</label>
@@ -193,14 +194,14 @@
           <div class="spinner"></div>
           <span id="upload-status-text">Buluta yükleniyor...</span>
         </div>
-        <button type="button" class="primary-btn full-width" id="submit-new-post" onclick="submitNewPost()">Paylaş</button>
+        <button type="button" class="primary-btn full-width" id="submit-new-post" data-on-click="submitNewPost()">Paylaş</button>
       </div>
     </div>
   </div>
 
   <!-- YASAL MODALI -->
   <div class="modal-overlay" id="legal-modal"><div class="modal-box">
-    <div class="modal-header"><h3>Topluluk Kuralları ve Yasal Haklar</h3><button type="button" class="close-modal-btn" onclick="closeLegalModal()"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-header"><h3>Topluluk Kuralları ve Yasal Haklar</h3><button type="button" class="close-modal-btn" data-on-click="closeLegalModal()"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="modal-body"><p>Aratsa’da saygılı ol; nefret içeren, taciz eden veya yasa dışı içerik paylaşma. Paylaştığın içeriklerden sen sorumlusun. Uygunsuz içerikleri “Şikayet Et” ile bildirebilirsin. Hesap açarak bu koşulları kabul etmiş olursun. Mesajların ve hesap bilgilerin sunucuda saklanır; platform yöneticisi bunlara erişebilir.</p></div>
   </div></div>
 
@@ -208,67 +209,68 @@
   <div class="modal-overlay" id="guest-barrier-modal"><div class="modal-box auth-box">
     <div class="modal-header"><h3>Devam etmek için giriş yap</h3></div>
     <div class="modal-body"><p>Daha fazla gönderi görmek için Aratsa’ya giriş yap veya ücretsiz hesap oluştur.</p>
-      <button type="button" class="primary-btn full-width" onclick="closeBarrierAndOpen('login')">Giriş Yap</button>
-      <button type="button" class="option-btn" onclick="closeBarrierAndOpen('register')">Kayıt Ol</button></div>
+      <button type="button" class="primary-btn full-width" data-on-click="closeBarrierAndOpen('login')">Giriş Yap</button>
+      <button type="button" class="option-btn" data-on-click="closeBarrierAndOpen('register')">Kayıt Ol</button></div>
   </div></div>
 
   <!-- ŞİKAYET MODALI -->
   <div class="modal-overlay" id="report-modal"><div class="modal-box options-box"><div class="options-menu">
     <div class="option-btn" style="font-weight: 600; cursor: default;">Neden şikayet ediyorsun?</div>
-    <button type="button" class="option-btn danger" onclick="submitReport('Spam')">Spam</button>
-    <button type="button" class="option-btn danger" onclick="submitReport('Uygunsuz içerik')">Uygunsuz içerik</button>
-    <button type="button" class="option-btn danger" onclick="submitReport('Nefret veya taciz')">Nefret veya taciz</button>
-    <button type="button" class="option-btn cancel" onclick="closeReportModal()">İptal</button>
+    <button type="button" class="option-btn danger" data-on-click="submitReport('Spam')">Spam</button>
+    <button type="button" class="option-btn danger" data-on-click="submitReport('Uygunsuz içerik')">Uygunsuz içerik</button>
+    <button type="button" class="option-btn danger" data-on-click="submitReport('Nefret veya taciz')">Nefret veya taciz</button>
+    <button type="button" class="option-btn cancel" data-on-click="closeReportModal()">İptal</button>
   </div></div></div>
 
   <!-- ARAMA / BİLDİRİM PANELİ -->
   <div class="modal-overlay" id="panel-modal"><div class="modal-box">
-    <div class="modal-header"><h3 id="panel-title"></h3><button type="button" class="close-modal-btn" onclick="closePanel()"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-header"><h3 id="panel-title"></h3><button type="button" class="close-modal-btn" data-on-click="closePanel()"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="modal-body" id="panel-body"></div>
   </div></div>
 
   <!-- YORUMLAR PANELİ -->
   <div class="modal-overlay" id="comments-modal"><div class="modal-box">
-    <div class="modal-header"><h3>Yorumlar</h3><button type="button" class="close-modal-btn" onclick="closeCommentsModal()"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-header"><h3>Yorumlar</h3><button type="button" class="close-modal-btn" data-on-click="closeCommentsModal()"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="modal-body">
       <div class="comments-list" id="comments-modal-list"></div>
-      <form class="dm-form" onsubmit="event.preventDefault(); submitPanelComment();"><input id="comments-input" placeholder="Yorum ekle..." maxlength="500" autocomplete="off"><button type="submit" class="primary-btn">Paylaş</button></form>
+      <form class="dm-form" data-on-submit="event.preventDefault(); submitPanelComment();"><input id="comments-input" placeholder="Yorum ekle..." maxlength="500" autocomplete="off"><button type="submit" class="primary-btn">Paylaş</button></form>
     </div>
   </div></div>
 
   <!-- MESAJLAR -->
   <div class="modal-overlay" id="dm-modal"><div class="modal-box dm-box">
-    <div class="modal-header"><button type="button" class="close-modal-btn" id="dm-back" onclick="dmBack()" style="display:none"><i class="fa-solid fa-arrow-left"></i></button><h3 id="dm-title">Mesajlar</h3><button type="button" class="close-modal-btn" onclick="closeDM()"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-header"><button type="button" class="close-modal-btn" id="dm-back" data-on-click="dmBack()" style="display:none"><i class="fa-solid fa-arrow-left"></i></button><h3 id="dm-title">Mesajlar</h3><button type="button" class="close-modal-btn" data-on-click="closeDM()"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="modal-body">
       <div id="dm-list-view">
-        <form class="dm-form" onsubmit="event.preventDefault(); dmOpenFromInput();"><input id="dm-user-input" placeholder="Kullanıcı adı yaz..." autocomplete="off" autocapitalize="off" oninput="dmSuggest()"><button type="submit" class="primary-btn">Mesaj</button></form>
+        <form class="dm-form" data-on-submit="event.preventDefault(); dmOpenFromInput();"><input id="dm-user-input" placeholder="Kullanıcı adı yaz..." autocomplete="off" autocapitalize="off" data-on-input="dmSuggest()"><button type="submit" class="primary-btn">Mesaj</button></form>
         <div id="dm-suggest"></div>
         <div id="dm-convos"></div>
         <p class="dm-note"><i class="fa-solid fa-lock"></i> Mesajlar şifrelenmez; yalnızca konuşmanın tarafları ve site yöneticisi okuyabilir.</p>
       </div>
       <div id="dm-chat-view" style="display:none">
         <div class="dm-thread" id="dm-thread"></div>
-        <form class="dm-form" onsubmit="event.preventDefault(); dmSend();"><input id="dm-input" placeholder="Mesaj yaz..." maxlength="1000" autocomplete="off"><button type="submit" class="dm-send" aria-label="Gönder"><i class="fa-solid fa-paper-plane"></i></button></form>
+        <form class="dm-form" data-on-submit="event.preventDefault(); dmSend();"><input id="dm-input" placeholder="Mesaj yaz..." maxlength="1000" autocomplete="off"><button type="submit" class="dm-send" aria-label="Gönder"><i class="fa-solid fa-paper-plane"></i></button></form>
       </div>
     </div>
   </div></div>
 
   <!-- PROFİL -->
   <div class="modal-overlay" id="profile-modal"><div class="modal-box prof-box">
-    <div class="modal-header"><h3 id="prof-title">Profil</h3><button type="button" class="close-modal-btn" onclick="closeProfile()" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-header"><h3 id="prof-title">Profil</h3><button type="button" class="close-modal-btn" data-on-click="closeProfile()" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="modal-body" id="prof-body"></div>
   </div></div>
 
   <!-- ŞİFRE SIFIRLA -->
   <div class="modal-overlay" id="reset-modal"><div class="modal-box">
-    <div class="modal-header"><h3>Şifre Sıfırla</h3><button type="button" class="close-modal-btn" onclick="closeReset()" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="modal-body"><form onsubmit="event.preventDefault(); resetSubmit();">
+    <div class="modal-header"><h3>Şifre Sıfırla</h3><button type="button" class="close-modal-btn" data-on-click="closeReset()" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body"><form data-on-submit="event.preventDefault(); resetSubmit();">
       <div class="form-group"><label for="reset-email">E-posta</label><input type="email" id="reset-email" autocomplete="email" required></div>
       <div id="reset-step2" style="display: none;">
         <div class="form-group"><label for="reset-code">E-postana gelen 6 haneli kod</label><input type="text" id="reset-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
         <div class="form-group"><label for="reset-pw">Yeni şifre (en az 6 karakter)</label><input type="password" id="reset-pw" minlength="6" autocomplete="new-password"></div>
       </div>
       <div class="auth-error-msg" id="reset-error"></div>
+      <div id="ts-reset" class="ts-box"></div>
       <button type="submit" class="primary-btn full-width" id="reset-btn">Kod Gönder</button>
     </form></div>
   </div></div>
@@ -276,10 +278,10 @@
   <!-- HİKAYE GÖRÜNTÜLEYİCİ -->
   <div class="story-viewer" id="story-viewer">
     <div class="sv-bars" id="sv-bars"></div>
-    <div class="sv-head"><span id="sv-user"></span><small id="sv-time"></small><span class="sv-spacer"></span><button type="button" class="sv-btn" id="sv-action" onclick="storyAction()"></button><button type="button" class="sv-btn" onclick="closeStory()" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sv-head"><span id="sv-user"></span><small id="sv-time"></small><span class="sv-spacer"></span><button type="button" class="sv-btn" id="sv-action" data-on-click="storyAction()"></button><button type="button" class="sv-btn" data-on-click="closeStory()" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="sv-media" id="sv-media"></div>
-    <button type="button" class="sv-nav sv-prev" onclick="storyStep(-1)" aria-label="Önceki"></button>
-    <button type="button" class="sv-nav sv-next" onclick="storyStep(1)" aria-label="Sonraki"></button>
+    <button type="button" class="sv-nav sv-prev" data-on-click="storyStep(-1)" aria-label="Önceki"></button>
+    <button type="button" class="sv-nav sv-next" data-on-click="storyStep(1)" aria-label="Sonraki"></button>
   </div>
 
   <div id="toast-container" class="toast-container"></div>

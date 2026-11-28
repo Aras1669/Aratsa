@@ -1,5 +1,5 @@
 // Profiller yalnızca giriş yapmış kullanıcılara açıktır.
-import { json, readBody, getUser, N } from '../_lib.js';
+import { json, readBody, getUser, N, isName } from '../_lib.js';
 
 export async function onRequest({ request, env }) {
   const me = await getUser(request, env);
@@ -12,6 +12,7 @@ export async function onRequest({ request, env }) {
     return json({ success: true, bio });
   }
   const name = N(new URL(request.url).searchParams.get('u')).slice(0, 40);
+  if (!isName(name)) return json({ error: 'Kullanıcı bulunamadı.' }, 404);
   const u = await db.prepare("SELECT id, kullanici_adi, bio, olusturma FROM kullanicilar WHERE kullanici_adi = ? AND durum = 'aktif'").bind(name).first();
   if (!u) return json({ error: 'Kullanıcı bulunamadı.' }, 404);
   const lower = N(u.kullanici_adi);

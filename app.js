@@ -1,3 +1,40 @@
+/* CSP uyumlu olay yönlendirici: data-on-* özniteliklerindeki çağrıları eval kullanmadan çalıştırır. */
+(() => {
+  const split = (s, ch) => { const out = []; let cur = '', q = null; for (const c of s) { if (q) { cur += c; if (c === q) q = null; } else if (c === "'" || c === '"') { q = c; cur += c; } else if (c === ch) { out.push(cur); cur = ''; } else cur += c; } out.push(cur); return out.map(x => x.trim()).filter(Boolean); };
+  const arg = (a, el, ev) => {
+    if (/^'.*'$|^".*"$/s.test(a)) return a.slice(1, -1);
+    if (a === 'this') return el; if (a === 'event') return ev;
+    if (a === 'true') return true; if (a === 'false') return false; if (a === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(a)) return Number(a);
+    const m = /^this\.(value|dataset\.\w+)$/.exec(a);
+    return m ? (m[1] === 'value' ? el.value : el.dataset[m[1].slice(8)]) : undefined;
+  };
+  const run = (code, el, ev) => {
+    for (const st of split(code, ';')) {
+      const m = /^([\w.$]+)\((.*)\)$/s.exec(st);
+      if (!m) continue;
+      const args = split(m[2], ',').map(a => arg(a, el, ev));
+      if (m[1] === 'event.preventDefault') ev.preventDefault();
+      else if (m[1] === 'event.stopPropagation') ev.stopPropagation();
+      else if (typeof window[m[1]] === 'function') window[m[1]].apply(el, args);
+    }
+  };
+  for (const t of ['click', 'submit', 'input', 'change']) {
+    const sel = `[data-on-${t}]`;
+    document.addEventListener(t, ev => {
+      let el = ev.target.closest?.(sel);
+      while (el) {
+        if (t === 'click' && el.tagName === 'A') ev.preventDefault();
+        run(el.getAttribute(`data-on-${t}`), el, ev);
+        if (ev.cancelBubble) break;
+        el = el.parentElement?.closest(sel);
+      }
+    });
+  }
+  // Bozuk görsel: bir kez yedek görsele geç (satır içi onerror yerine)
+  document.addEventListener('error', e => { const i = e.target; if (i?.tagName === 'IMG' && !i.dataset.fb) { i.dataset.fb = '1'; i.src = 'icon-512.png'; } }, true);
+})();
+
 /**
  * ARATSA - CLOUDFLARE WORKERS KV & CLOUDINARY FULL-STACK ENTEGRASYONU
  */
@@ -6,7 +43,6 @@
 const CONFIG = {
   // Cloudinary: Medya Depolama
   CLOUDINARY_CLOUD_NAME: 'yrvpqiet', 
-  CLOUDINARY_UPLOAD_PRESET: 'İmages', // <-- Buraya Cloudinary'deki güncel unsigned preset adını yazmalısın
   
   // Giriş yapmadan görülebilecek maksimum gönderi sınırı
   GUEST_POST_LIMIT: 2
@@ -38,12 +74,12 @@ function checkUserSession() {
     const saved = localStorage.getItem('aratsa_current_user');
     if (saved) {
       currentUser = JSON.parse(saved);
-      if (!currentUser?.token) currentUser = null; // token'sız eski oturumlar yeniden giriş yapar
     }
   } catch (e) {
     currentUser = null;
   }
   updateUIForUser();
+  verifySession();
 }
 
 function updateUIForUser() {
@@ -72,7 +108,7 @@ function updateUIForUser() {
           <span class="user-status">${escapeHtml(username)}</span>
           <span class="user-sub">${escapeHtml(email)}</span>
         </div>
-        <button type="button" class="logout-btn" onclick="handleSignOut()">Çıkış</button>
+        <button type="button" class="logout-btn" data-on-click="handleSignOut()">Çıkış</button>
       `;
     }
   } else {
@@ -88,7 +124,7 @@ function updateUIForUser() {
           <span class="user-sub" style="font-size: 10px;">Lütfen ilk önce oturum açın</span>
         </div>
         <div class="account-btn-group">
-          <button type="button" class="auth-action-link" onclick="openAuthModal('login')">Giriş Yap</button>
+          <button type="button" class="auth-action-link" data-on-click="openAuthModal('login')">Giriş Yap</button>
         </div>
       `;
     }
@@ -163,7 +199,7 @@ window.handleAuthSubmit = async function(e) {
     pendingRegistration = { email: email.toLowerCase(), username, password };
     submitBtn.disabled = true;
     try {
-      await requestCode('kayit', pendingRegistration.email, username);
+      await requestCode('kayit', pendingRegistration.email, username, 'ts-auth');
       document.getElementById('auth-form').style.display = 'none';
       document.getElementById('verify-step-box').style.display = 'block';
       document.getElementById('verify-email-desc').textContent = `${email} adresine gönderilen 6 haneli onay kodunu girin:`;
@@ -186,7 +222,7 @@ window.handleAuthSubmit = async function(e) {
     const response = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, pw64: toB64(password) })
+      body: JSON.stringify({ email, pw64: toB64(password), ts: requireTs('ts-auth') })
     });
 
     const result = await response.json();
@@ -195,7 +231,7 @@ window.handleAuthSubmit = async function(e) {
       throw new Error(result.error || 'Giriş yapılamadı!');
     }
 
-    currentUser = { ...result.user, token: result.token };
+    currentUser = { ...result.user };
     localStorage.setItem('aratsa_current_user', JSON.stringify(currentUser));
 
     closeAuthModal();
@@ -244,7 +280,7 @@ window.confirmVerificationCode = async function() {
       throw new Error(result.error || 'Kayıt işlemi başarısız oldu.');
     }
 
-    currentUser = { ...result.user, token: result.token };
+    currentUser = { ...result.user };
     localStorage.setItem('aratsa_current_user', JSON.stringify(currentUser));
 
     pendingRegistration = null;
@@ -408,23 +444,6 @@ window.submitNewPost = async function() {
 };
 
 
-async function uploadToCloudinary(file) {
-  file = await shrinkImage(file);
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('upload_preset', CONFIG.CLOUDINARY_UPLOAD_PRESET);
-
-  const endpoint = `https://api.cloudinary.com/v1_1/${CONFIG.CLOUDINARY_CLOUD_NAME}/auto/upload`;
-  const response = await fetch(endpoint, { method: 'POST', body: formData });
-  const responseText = await response.text();
-
-  if (!response.ok) {
-    throw new Error('Cloudinary yükleme başarısız oldu.');
-  }
-
-  const data = JSON.parse(responseText);
-  return data.secure_url;
-}
 
 /* =========================================================
    4. GÖNDERİLERİ BULUTTAN ÇEKME (GET /api/posts)
@@ -482,7 +501,7 @@ function createPostElement(post) {
   const mediaHTML = isVideo ? `
     <video src="${escapeHtml(post.media_url)}" controls playsinline class="post-media"></video>
   ` : `
-    <img src="${escapeHtml(post.media_url)}" alt="Post" class="post-media" onerror="this.onerror=null;this.src='icon-512.png';">
+    <img src="${escapeHtml(post.media_url)}" alt="Post" class="post-media">
     <div class="floating-heart"><i class="fa-solid fa-heart"></i></div>
   `;
 
@@ -495,7 +514,7 @@ function createPostElement(post) {
           <span class="time">• ${timeAgo(post.created_at)}</span>
         </div>
       </div>
-      <button type="button" class="close-modal-btn" onclick="openPostOptions('${post.id}')"><i class="fa-solid fa-ellipsis"></i></button>
+      <button type="button" class="close-modal-btn" data-on-click="openPostOptions('${post.id}')"><i class="fa-solid fa-ellipsis"></i></button>
     </header>
 
     <div class="post-media-container">${mediaHTML}</div>
@@ -505,8 +524,8 @@ function createPostElement(post) {
         <button type="button" class="action-btn like-btn ${isLiked ? 'liked' : ''}" data-liked="${isLiked}">
           <i class="${isLiked ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
         </button>
-        <button type="button" class="action-btn comment-btn" onclick="openComments('${post.id}')"><i class="fa-regular fa-comment"></i></button>
-        <button type="button" class="action-btn share-btn" onclick="sharePost('${post.id}')"><i class="fa-regular fa-paper-plane"></i></button>
+        <button type="button" class="action-btn comment-btn" data-on-click="openComments('${post.id}')"><i class="fa-regular fa-comment"></i></button>
+        <button type="button" class="action-btn share-btn" data-on-click="sharePost('${post.id}')"><i class="fa-regular fa-paper-plane"></i></button>
       </div>
       <button type="button" class="action-btn save-btn"><i class="fa-regular fa-bookmark"></i></button>
     </div>
@@ -518,9 +537,9 @@ function createPostElement(post) {
       <span class="caption-text">${escapeHtml(post.caption || '')}</span>
     </div>
 
-    <button type="button" class="view-comments" onclick="openComments('${post.id}')">Yorumlar</button>
+    <button type="button" class="view-comments" data-on-click="openComments('${post.id}')">Yorumlar</button>
 
-    <form class="comment-form" onsubmit="event.preventDefault(); submitComment('${post.id}', this);">
+    <form class="comment-form" data-on-submit="event.preventDefault(); submitComment('${post.id}', this);">
       <input type="text" placeholder="Yorum ekle..." class="comment-input" id="comment-input-${post.id}">
       <button type="submit" class="comment-submit">Paylaş</button>
     </form>
@@ -675,7 +694,6 @@ let reportPostId = null;
 
 function authHeaders() {
   const h = { 'Content-Type': 'application/json' };
-  if (currentUser?.token) h.Authorization = 'Bearer ' + currentUser.token;
   return h;
 }
 
@@ -718,7 +736,7 @@ function updateFilterBar() {
   const names = { mine: 'Gönderilerim', reels: 'Reels (en çok beğenilenler)', explore: 'Keşfet (en çok beğenilenler)' };
   const label = searchQuery ? `Arama: “${searchQuery}”` : names[feedFilter];
   bar.style.display = label ? 'flex' : 'none';
-  bar.innerHTML = label ? `<span>${escapeHtml(label)}</span><button type="button" class="auth-action-link" onclick="handleNavClick('home')">Temizle</button>` : '';
+  bar.innerHTML = label ? `<span>${escapeHtml(label)}</span><button type="button" class="auth-action-link" data-on-click="handleNavClick('home')">Temizle</button>` : '';
 }
 
 function openPanel(title, html, onReady) {
@@ -764,7 +782,7 @@ function openNotifications() {
 }
 
 window.handleSignOut = function(silent) {
-  if (currentUser?.token) fetch('/api/auth/logout', { method: 'POST', headers: authHeaders() }).catch(() => {});
+  if (currentUser) fetch('/api/auth/logout', { method: 'POST', headers: authHeaders() }).catch(() => {});
   localStorage.removeItem('aratsa_current_user');
   currentUser = null;
   feedFilter = 'home';
@@ -977,7 +995,7 @@ function decorateAccountBox() {
   if (!currentUser) {
     box.innerHTML = `<div class="account-avatar"><i class="fa-solid fa-user"></i></div>
       <div class="account-meta"><span class="user-status">Misafir Kullanıcı</span><span class="user-sub">Gönderi paylaşmak için oturum açın</span></div>
-      <div class="account-btn-group"><button type="button" class="auth-action-link" onclick="openAuthModal('login')">Giriş Yap</button><span class="divider">•</span><button type="button" class="auth-action-link highlight" onclick="openAuthModal('register')">Kayıt Ol</button></div>`;
+      <div class="account-btn-group"><button type="button" class="auth-action-link" data-on-click="openAuthModal('login')">Giriş Yap</button><span class="divider">•</span><button type="button" class="auth-action-link highlight" data-on-click="openAuthModal('register')">Kayıt Ol</button></div>`;
   } else {
     box.querySelector('.account-meta')?.insertAdjacentHTML('beforeend', '<span class="user-sub" id="follow-counts"></span>');
   }
@@ -1040,7 +1058,7 @@ function addGuestGate() {
   if (currentUser || !posts.length) return;
   const g = document.createElement('div');
   g.className = 'guest-gate';
-  g.innerHTML = '<i class="fa-solid fa-lock"></i><h3>Daha fazlası seni bekliyor</h3><p>Tüm gönderi ve reels’leri görmek için giriş yap veya kayıt ol.</p><button type="button" class="primary-btn" onclick="openAuthModal(\'register\')">Kayıt Ol</button>';
+  g.innerHTML = '<i class="fa-solid fa-lock"></i><h3>Daha fazlası seni bekliyor</h3><p>Tüm gönderi ve reels’leri görmek için giriş yap veya kayıt ol.</p><button type="button" class="primary-btn" data-on-click="openAuthModal(\'register\')">Kayıt Ol</button>';
   document.getElementById('posts-stream').appendChild(g);
 }
 
@@ -1088,12 +1106,12 @@ function suggest(q, n = 5) {
 function showPeople(q) {
   const box = document.getElementById('people-results');
   if (!box) return;
-  box.innerHTML = suggest(q, 5).map(u => `<div class="person"><i class="fa-solid fa-circle-user"></i><span>@${escapeHtml(u)}</span><button type="button" class="follow-btn" data-user="${escapeHtml(u)}" onclick="toggleFollow(this.dataset.user)"></button><button type="button" class="mini-btn" data-user="${escapeHtml(u)}" onclick="closePanel(); openDM(this.dataset.user)">Mesaj</button></div>`).join('');
+  box.innerHTML = suggest(q, 5).map(u => `<div class="person"><i class="fa-solid fa-circle-user"></i><span>@${escapeHtml(u)}</span><button type="button" class="follow-btn" data-user="${escapeHtml(u)}" data-on-click="toggleFollow(this.dataset.user)"></button><button type="button" class="mini-btn" data-user="${escapeHtml(u)}" data-on-click="closePanel(); openDM(this.dataset.user)">Mesaj</button></div>`).join('');
   refreshFollow();
 }
 
 // ---- Mesajlar (metin). Yetki kontrolü ve kayıt sunucuda yapılır ----
-const userBtn = u => `<button type="button" class="dm-convo" data-user="${escapeHtml(u)}" onclick="dmOpen(this.dataset.user)"><i class="fa-solid fa-circle-user"></i> @${escapeHtml(u)}</button>`;
+const userBtn = u => `<button type="button" class="dm-convo" data-user="${escapeHtml(u)}" data-on-click="dmOpen(this.dataset.user)"><i class="fa-solid fa-circle-user"></i> @${escapeHtml(u)}</button>`;
 
 window.dmSuggest = function() {
   document.getElementById('dm-suggest').innerHTML = suggest(document.getElementById('dm-user-input').value, 4).map(userBtn).join('');
@@ -1151,7 +1169,7 @@ window.openDM = async function(peer) {
     const c = d.conversations || {};
     const names = Object.keys(c).sort((a, b) => c[b] - c[a]);
     box.innerHTML = names.length
-      ? names.map(n => `<button type="button" class="dm-convo" data-user="${escapeHtml(n)}" onclick="dmOpen(this.dataset.user)"><i class="fa-solid fa-circle-user"></i> @${escapeHtml(n)} <small>${timeAgo(c[n])}</small></button>`).join('')
+      ? names.map(n => `<button type="button" class="dm-convo" data-user="${escapeHtml(n)}" data-on-click="dmOpen(this.dataset.user)"><i class="fa-solid fa-circle-user"></i> @${escapeHtml(n)} <small>${timeAgo(c[n])}</small></button>`).join('')
       : '<p class="dm-note">Henüz sohbet yok. Yukarıya bir kullanıcı adı yazıp başla.</p>';
   } catch (err) {
     box.innerHTML = `<p class="dm-note">${escapeHtml(err.message || 'Mesajlar yüklenemedi.')}</p>`;
@@ -1208,14 +1226,16 @@ window.closeDM = () => { clearInterval(dmTimer); dmPeer = null; document.getElem
    ========================================================= */
 window.alert = (m) => showToast(String(m)); // tarayıcı uyarı kutuları yerine bildirim
 
-async function requestCode(amac, email, username) {
-  const r = await fetch('/api/auth/kod', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ email, amac, username }) });
+async function requestCode(amac, email, username, widget) {
+  const ts = takeTs(widget);
+  if (tsKey && !ts) throw new Error('Lütfen robot olmadığınızı doğrulayın.');
+  const r = await fetch('/api/auth/kod', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ email, amac, username, ts }) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'Kod gönderilemedi.');
 }
 window.resendVerificationCode = async function() {
   if (!pendingRegistration) return;
-  try { await requestCode('kayit', pendingRegistration.email, pendingRegistration.username); showToast('Yeni kod gönderildi.'); }
+  try { await requestCode('kayit', pendingRegistration.email, pendingRegistration.username, 'ts-auth'); showToast('Yeni kod gönderildi.'); }
   catch (err) { showToast(err.message); }
 };
 
@@ -1227,6 +1247,7 @@ window.openReset = function() {
   document.getElementById('reset-btn').textContent = 'Kod Gönder';
   document.getElementById('reset-error').style.display = 'none';
   document.getElementById('reset-modal').style.display = 'flex';
+  showTs('ts-reset');
 };
 window.closeReset = () => { document.getElementById('reset-modal').style.display = 'none'; };
 window.resetSubmit = async function() {
@@ -1236,7 +1257,7 @@ window.resetSubmit = async function() {
   btn.disabled = true;
   try {
     if (resetStep === 1) {
-      await requestCode('sifre', email);
+      await requestCode('sifre', email, undefined, 'ts-reset');
       resetStep = 2;
       document.getElementById('reset-step2').style.display = 'block';
       btn.textContent = 'Şifreyi Değiştir';
@@ -1253,7 +1274,11 @@ window.resetSubmit = async function() {
   btn.disabled = false;
 };
 const _switchTab = window.switchAuthTab;
-window.switchAuthTab = function(tab) { _switchTab(tab); const f = document.getElementById('forgot-link'); if (f) f.style.display = tab === 'login' ? 'block' : 'none'; };
+window.switchAuthTab = function(tab) {
+  _switchTab(tab);
+  const f = document.getElementById('forgot-link'); if (f) f.style.display = tab === 'login' ? 'block' : 'none';
+  showTs('ts-auth');
+};
 
 // ---- Gönderi / hikaye oluşturma ----
 let createMode = 'post';
@@ -1278,10 +1303,18 @@ window.submitNewPost = async function() {
   try {
     let url;
     try { url = await uploadToCloudinary(selectedFile); } catch { throw new Error('Dosya yüklenemedi. Bağlantını kontrol edip tekrar dene.'); }
-    status.textContent = 'Kaydediliyor...';
     const story = createMode === 'story';
-    const r = await fetch(story ? '/api/hikaye' : '/api/posts', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ media_url: url, media_type: isVid ? 'video' : 'image', caption: document.getElementById('new-post-caption').value.trim() }) });
-    const d = await r.json().catch(() => ({}));
+    const payload = JSON.stringify({ media_url: url, media_type: isVid ? 'video' : 'image', caption: document.getElementById('new-post-caption').value.trim() });
+    let r, d;
+    for (let i = 0; i < 30; i++) { // her dosya zararlı yazılım taramasından geçer: bitene kadar en fazla ~90 sn bekle
+      status.textContent = i ? 'Güvenlik taraması yapılıyor...' : 'Kaydediliyor...';
+      r = await fetch(story ? '/api/hikaye' : '/api/posts', { method: 'POST', headers: authHeaders(), body: payload });
+      d = await r.json().catch(() => ({}));
+      if (r.status !== 202) break;
+      status.textContent = 'Güvenlik taraması yapılıyor...';
+      await new Promise(res => setTimeout(res, 3000));
+    }
+    if (r.status === 202) throw new Error('Güvenlik taraması uzun sürdü. Birkaç dakika sonra tekrar dene.');
     if (!r.ok) throw new Error(d.error || 'Kaydedilemedi.');
     if (story) await loadStories(); else { posts.unshift(normalizePost(d.post)); renderPosts(); }
     selectedFile = null;
@@ -1302,7 +1335,7 @@ function showFeedError() {
   document.querySelectorAll('.empty-state').forEach(e => { e.style.display = 'none'; });
   const d = document.createElement('div');
   d.className = 'guest-gate feed-error';
-  d.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><h3>Gönderiler yüklenemedi</h3><p>Bağlantını kontrol edip tekrar dene.</p><button type="button" class="primary-btn" onclick="loadPostsFromCloud()">Tekrar dene</button>';
+  d.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><h3>Gönderiler yüklenemedi</h3><p>Bağlantını kontrol edip tekrar dene.</p><button type="button" class="primary-btn" data-on-click="loadPostsFromCloud()">Tekrar dene</button>';
   document.getElementById('posts-stream').appendChild(d);
 }
 async function loadPostsFromCloud() {
@@ -1478,3 +1511,66 @@ document.getElementById('posts-stream')?.addEventListener('click', e => {
   const u = a?.closest('.post-card')?.dataset.user;
   if (u) openProfile(u);
 });
+
+
+/* =========================================================
+   9. GÜVENLİK: çerezli oturum, imzalı yükleme, robot doğrulaması
+   ========================================================= */
+async function verifySession() {
+  if (!currentUser) return;
+  try {
+    const r = await fetch('/api/auth/ben');
+    if (r.status === 401) return handleSignOut(true);
+    if (r.ok) { currentUser = (await r.json()).user; localStorage.setItem('aratsa_current_user', JSON.stringify(currentUser)); }
+  } catch {}
+}
+
+// Dosya önce sunucudan imza alır; Cloudinary yalnızca imzalı, sunucunun adlandırdığı dosyayı kabul eder
+async function uploadToCloudinary(file) {
+  file = await shrinkImage(file);
+  const r = await fetch('/api/yukle', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ tur: file.type.startsWith('video/') ? 'video' : 'image' }) });
+  const s = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(s.error || 'Yükleme izni alınamadı.');
+  const fd = new FormData();
+  fd.append('file', file); fd.append('api_key', s.api_key); fd.append('timestamp', s.timestamp); fd.append('signature', s.signature); fd.append('public_id', s.public_id); fd.append('allowed_formats', s.allowed_formats);
+  if (s.moderation) fd.append('moderation', s.moderation);
+  const up = await fetch(s.url, { method: 'POST', body: fd });
+  const d = await up.json().catch(() => ({}));
+  if (!up.ok || !d.secure_url) throw new Error(d.error?.message || 'Yükleme başarısız oldu.');
+  return d.secure_url;
+}
+
+let tsKey = null, tsLoading = null;
+const tsTok = {};
+function loadTs() {
+  tsLoading ||= (async () => {
+    try { tsKey = (await (await fetch('/api/ayar')).json()).turnstile; } catch {}
+    if (!tsKey) return false;
+    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    return true;
+  })().catch(() => false);
+  return tsLoading;
+}
+async function showTs(id) {
+  const box = document.getElementById(id);
+  if (!box || !(await loadTs())) return;
+  box.style.display = 'block';
+  if (!box.dataset.w) box.dataset.w = window.turnstile.render(box, { sitekey: tsKey, callback: t => { tsTok[id] = t; }, 'expired-callback': () => { tsTok[id] = ''; }, 'error-callback': () => { tsTok[id] = ''; } });
+}
+function requireTs(id) {
+  const t = takeTs(id);
+  if (tsKey && !t) throw new Error('Lütfen robot olmadığınızı doğrulayın.');
+  return t;
+}
+function takeTs(id) {
+  const t = tsTok[id] || '';
+  tsTok[id] = '';
+  const box = id && document.getElementById(id);
+  if (t && box?.dataset.w) window.turnstile.reset(box.dataset.w);
+  return t;
+}
+loadTs();
+
+// Giriş penceresi hangi sekmeyle açılırsa açılsın robot doğrulaması görünür
+const _oam = window.openAuthModal;
+window.openAuthModal = function(t) { _oam(t); showTs('ts-auth'); };

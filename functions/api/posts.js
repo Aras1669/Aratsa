@@ -1,4 +1,5 @@
 import { json, readBody, getUser, now, ago, mediaOk } from '../_lib.js';
+import { gateUpload } from '../_tarama.js';
 import { temizle } from '../_cloud.js';
 
 
@@ -14,14 +15,14 @@ export async function onRequestGet(context) {
   if (!env.DB) return json({ error: 'DB (D1) bağlı değil.' }, 500);
   context.waitUntil?.(temizle(env)); // sunucu kapalı kaldıysa ilk ziyarette süresi dolanları siler
   const me = await getUser(request, env);
-  const live = 'silinme_istegi IS NULL';
-  // Misafir sınırı sunucuda: en yeni 2 gönderi + en çok beğenilen 5 reels
-  const where = me ? live : `${live} AND (id IN (SELECT id FROM gonderiler WHERE ${live} ORDER BY tarih DESC LIMIT 2) OR id IN (SELECT id FROM gonderiler WHERE ${live} AND medya_tipi = 'video' ORDER BY begeni_sayisi DESC, tarih DESC LIMIT 5))`;
-  const [posts, comments, likes] = (await env.DB.batch([
-    env.DB.prepare(`SELECT * FROM gonderiler WHERE ${where} ORDER BY tarih DESC LIMIT 100`),
-    env.DB.prepare(`SELECT * FROM yorumlar WHERE gonderi_id IN (SELECT id FROM gonderiler WHERE ${where} ORDER BY tarih DESC LIMIT 100) ORDER BY tarih`),
-    env.DB.prepare('SELECT gonderi_id FROM begeniler WHERE kullanici_id = ?').bind(me?.id || ''),
-  ])).map((r) => r.results);
+  // Misafir sınırı sunucuda: en yeni 2 gönderi + en çok beğenilen 5 reels. Üyeler hepsini görür. Her sorgu sabit metindir.
+  const stPosts = me
+    ? env.DB.prepare('SELECT * FROM gonderiler WHERE silinme_istegi IS NULL ORDER BY tarih DESC LIMIT 100')
+    : env.DB.prepare("SELECT * FROM gonderiler WHERE silinme_istegi IS NULL AND (id IN (SELECT id FROM gonderiler WHERE silinme_istegi IS NULL ORDER BY tarih DESC LIMIT 2) OR id IN (SELECT id FROM gonderiler WHERE silinme_istegi IS NULL AND medya_tipi = 'video' ORDER BY begeni_sayisi DESC, tarih DESC LIMIT 5)) ORDER BY tarih DESC LIMIT 100");
+  const stComments = me
+    ? env.DB.prepare('SELECT * FROM yorumlar WHERE gonderi_id IN (SELECT id FROM gonderiler WHERE silinme_istegi IS NULL ORDER BY tarih DESC LIMIT 100) ORDER BY tarih')
+    : env.DB.prepare("SELECT * FROM yorumlar WHERE gonderi_id IN (SELECT id FROM gonderiler WHERE silinme_istegi IS NULL AND (id IN (SELECT id FROM gonderiler WHERE silinme_istegi IS NULL ORDER BY tarih DESC LIMIT 2) OR id IN (SELECT id FROM gonderiler WHERE silinme_istegi IS NULL AND medya_tipi = 'video' ORDER BY begeni_sayisi DESC, tarih DESC LIMIT 5)) ORDER BY tarih DESC LIMIT 100) ORDER BY tarih");
+  const [posts, comments, likes] = (await env.DB.batch([stPosts, stComments, env.DB.prepare('SELECT gonderi_id FROM begeniler WHERE kullanici_id = ?').bind(me?.id || '')])).map((r) => r.results);
   return json(shape(posts, comments, new Set(likes.map((l) => l.gonderi_id)), me?.id));
 }
 
@@ -34,6 +35,8 @@ export async function onRequestPost({ request, env }) {
 
   const sayi = await env.DB.prepare('SELECT COUNT(*) AS n FROM gonderiler WHERE kullanici_id = ? AND tarih > ?').bind(me.id, ago(864e5)).first();
   if (sayi.n >= 20) return json({ error: 'Günlük sınır: günde en fazla 20 gönderi paylaşabilirsiniz.' }, 429);
+  const gate = await gateUpload(env, url, me.id, me.username);
+  if (gate) return gate;
 
   const row = {
     id: 'post_' + crypto.randomUUID().replaceAll('-', '').slice(0, 14), kullanici_id: me.id, kullanici_adi: me.username, medya_url: url,
