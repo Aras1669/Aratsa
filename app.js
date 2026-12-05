@@ -342,7 +342,6 @@ function createPostElement(post) {
   card.innerHTML = `
     <header class="post-header">
       <div class="post-author">
-        <div class="author-avatar-ring"><i class="fa-solid fa-user"></i></div>
         <div class="author-details">
           <span class="username">${escapeHtml(post.username || 'kullanici')}</span>
           <span class="time">• ${timeAgo(post.created_at)}</span>
