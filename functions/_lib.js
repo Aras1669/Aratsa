@@ -75,3 +75,24 @@ export const isName = (s) => typeof s === 'string' && /^[A-Za-z0-9_.]{1,40}$/.te
 // Zararlı yazılım taraması her yüklemede açıktır. Yalnızca MALWARE_SCAN_DISABLED=1 ile bilinçli kapatılır.
 export const scanOn = (env) => env.MALWARE_SCAN_DISABLED !== '1';
 export const scanKind = (env) => env.MALWARE_KIND || 'perception_point';
+
+// Tek kaynak: güvenlik başlıkları (CSP). _headers dosyası bununla aynı tutulur.
+export const CSP = "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' data: https://cdnjs.cloudflare.com; img-src 'self' data: blob: https://res.cloudinary.com; media-src 'self' blob: https://res.cloudinary.com; connect-src 'self' https://api.cloudinary.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
+// Kullanıcı metni: kontrol karakterleri, yazı yönünü bozan (sağdan sola) ve görünmez karakterler atılır. Emoji bileşik karakterleri (ZWJ) korunur.
+// Yalnızca metin/sayı/mantıksal değerler metne çevrilir; nesne ve dizi gibi her şey boş metin olur (String(nesne) hata fırlatabilir).
+const asText = (s) => typeof s === 'string' ? s : (typeof s === 'number' || typeof s === 'boolean') ? String(s) : '';
+export const cleanText = (s, max, multiline = false) => asText(s).normalize('NFC')
+  .replace(multiline ? /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g : /[\u0000-\u001F\u007F]/g, '')
+  .replace(/[\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, '').trim().slice(0, max);
+export const isUUID = (s) => typeof s === 'string' && /^[0-9a-f-]{36}$/.test(s);
+
+// Sayaç yardımcıları (deneme_sayaci tablosu)
+export async function countOf(env, key) { const r = await env.DB.prepare('SELECT sayi FROM deneme_sayaci WHERE anahtar = ? AND bitis > ?').bind(key, now()).first(); return r?.sayi || 0; }
+export async function waitLeft(env, key) { const r = await env.DB.prepare('SELECT bitis FROM deneme_sayaci WHERE anahtar = ? AND bitis > ?').bind(key, now()).first(); return r ? Math.max(1, Math.ceil((Date.parse(r.bitis) - Date.now()) / 1000)) : 0; }
+export const setWait = (env, key, ms) => env.DB.prepare('INSERT OR REPLACE INTO deneme_sayaci (anahtar, sayi, bitis) VALUES (?,1,?)').bind(key, new Date(Date.now() + ms).toISOString()).run();
+
+// Şifre kuralı: en az 8 karakter, tek karakterden oluşmamalı ve en yaygın şifrelerden biri olmamalı (parola püskürtmeyi zorlaştırır)
+const ZAYIF = new Set(['12345678', '123456789', '1234567890', 'password', 'password1', 'qwerty123', 'qwertyui', '11111111', '00000000', 'iloveyou', 'sifre123', 'sifre1234', 'sifresifre', 'aratsa123', '12341234', 'abcd1234', '1q2w3e4r', 'asdfghjk', '987654321', 'passw0rd', 'admin123', 'letmein1', 'welcome1', 'parola123', '123123123', 'qazwsx123', 'qwertyuiop', 'asdfasdf', 'aaaaaaaa']);
+export const zayifSifre = (p) => String(p).length < 8 || /^(.)\1+$/.test(p) || ZAYIF.has(String(p).toLowerCase());
+export const SIFRE_HATA = 'Şifre en az 8 karakter olmalı ve çok yaygın bir şifre (örn. 12345678) olmamalı.';

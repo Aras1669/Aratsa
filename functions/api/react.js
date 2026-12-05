@@ -1,5 +1,5 @@
 // /api/react: beğeni, yorum, silme isteği (hepsi oturum anahtarı ister). Şikayet: /api/sikayet
-import { json, readBody, getUser, now, limited, bump, isPostId } from '../_lib.js';
+import { json, readBody, getUser, now, limited, bump, isPostId, cleanText } from '../_lib.js';
 
 export async function onRequestPost({ request, env }) {
   const user = await getUser(request, env);
@@ -21,7 +21,7 @@ export async function onRequestPost({ request, env }) {
     return json({ success: true, likes_count: c.results[0].begeni_sayisi, liked: !had });
   }
   if (action === 'comment') {
-    const t = String(text || '').trim().slice(0, 500);
+    const t = cleanText(text, 500);
     if (!t) return json({ error: 'Yorum boş olamaz.' }, 400);
     if (await limited(env, 'yorum:' + user.id, 10)) return json({ error: 'Çok hızlı yorum yazıyorsunuz.' }, 429);
     await bump(env, 'yorum:' + user.id, 60e3);

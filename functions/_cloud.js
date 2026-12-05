@@ -1,4 +1,4 @@
-// Süresi dolan gönderi ve hikayeleri kalıcı siler: önce Cloudinary dosyası, sonra veritabanı satırları.
+// Cloudinary + D1 temizliği: süresi dolan gönderi ve hikayeleri kalıcı siler (önce Cloudinary dosyası, sonra veritabanı satırları).
 import { ago, now } from './_lib.js';
 
 export function parseCloudinary(url) {
@@ -17,16 +17,16 @@ export async function destroy(env, { cloud, type, id }) {
   return r.ok && (j.result === 'ok' || j.result === 'not found');
 }
 
-// Cloudinary'nin zararlı yazılım taraması sonucu: temiz, zararli, bekliyor, yok, hata veya bilinmiyor
+// Cloudinary'deki dosyanın tarama durumu ve boyutu: { durum: temiz|zararli|bekliyor|yok|hata|bilinmiyor, bytes }
 export async function scanStatus(env, type, id) {
   try {
     const r = await fetch(`https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/resources/${type}/upload/${id}`, { headers: { Authorization: 'Basic ' + btoa(`${env.CLOUDINARY_API_KEY}:${env.CLOUDINARY_API_SECRET}`) } });
-    if (r.status === 404) return 'yok';
-    if (!r.ok) return 'hata';
-    const kind = env.MALWARE_KIND || 'perception_point';
-    const m = ((await r.json()).moderation || []).find((x) => x.kind === kind);
-    return m?.status === 'approved' ? 'temiz' : m?.status === 'rejected' ? 'zararli' : m?.status === 'pending' ? 'bekliyor' : 'bilinmiyor';
-  } catch { return 'hata'; }
+    if (r.status === 404) return { durum: 'yok', bytes: 0 };
+    if (!r.ok) return { durum: 'hata', bytes: 0 };
+    const d = await r.json(), kind = env.MALWARE_KIND || 'perception_point';
+    const m = (d.moderation || []).find((x) => x.kind === kind);
+    return { durum: m?.status === 'approved' ? 'temiz' : m?.status === 'rejected' ? 'zararli' : m?.status === 'pending' ? 'bekliyor' : 'bilinmiyor', bytes: Number(d.bytes) || 0 };
+  } catch { return { durum: 'hata', bytes: 0 }; }
 }
 
 // true: dosya artık yok (veya başka bir içerik kullanıyor) ve satır silinebilir
@@ -53,7 +53,7 @@ export async function temizle(env) {
   const stories = (await db.prepare('SELECT id, medya_url FROM hikayeler WHERE bitis <= ? LIMIT 5').bind(now()).all()).results;
   for (const s of stories) {
     if (!(await dropMedia(env, s.medya_url, s.id))) continue;
-    await db.prepare('DELETE FROM hikayeler WHERE id = ?').bind(s.id).run();
+    await db.batch([db.prepare('DELETE FROM hikaye_goruntuleme WHERE hikaye_id = ?').bind(s.id), db.prepare('DELETE FROM hikaye_yorumlari WHERE hikaye_id = ?').bind(s.id), db.prepare("DELETE FROM bildirimler WHERE tur = 'hikaye_izleme' AND hedef_id = ?").bind(s.id), db.prepare('DELETE FROM hikayeler WHERE id = ?').bind(s.id)]);
     n++;
   }
   // Gönderiye hiç bağlanmamış imzalı yüklemeler 24 saat sonra Cloudinary'den silinir

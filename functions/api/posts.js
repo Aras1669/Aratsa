@@ -1,4 +1,4 @@
-import { json, readBody, getUser, now, ago, mediaOk } from '../_lib.js';
+import { json, readBody, getUser, now, ago, mediaOk, cleanText } from '../_lib.js';
 import { gateUpload } from '../_tarama.js';
 import { temizle } from '../_cloud.js';
 
@@ -40,7 +40,7 @@ export async function onRequestPost({ request, env }) {
 
   const row = {
     id: 'post_' + crypto.randomUUID().replaceAll('-', '').slice(0, 14), kullanici_id: me.id, kullanici_adi: me.username, medya_url: url,
-    medya_tipi: /\/video\/upload\//.test(url) || b.media_type === 'video' ? 'video' : 'image', aciklama: String(b.caption || '').slice(0, 2200), begeni_sayisi: 0, tarih: now(),
+    medya_tipi: /\/video\/upload\//.test(url) || b.media_type === 'video' ? 'video' : 'image', aciklama: cleanText(b.caption, 2200, true), begeni_sayisi: 0, tarih: now(),
   };
   await env.DB.prepare('INSERT INTO gonderiler (id, kullanici_id, kullanici_adi, medya_url, medya_tipi, aciklama, begeni_sayisi, tarih) VALUES (?,?,?,?,?,?,?,?)').bind(...Object.values(row)).run();
   return json({ success: true, post: shape([row], [], new Set(), me.id)[0] }, 201);

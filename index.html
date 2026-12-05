@@ -18,7 +18,7 @@
 <body>
 
   <div class="app-container">
-    <header class="mobile-top"><span class="logo-text">Aratsa</span><div><button type="button" class="icon-btn" data-on-click="handleNavClick('notifications')" aria-label="Bildirimler"><i class="fa-regular fa-heart"></i></button><button type="button" class="icon-btn" data-on-click="openDM()" aria-label="Mesajlar"><i class="fa-regular fa-paper-plane"></i></button></div></header>
+    <header class="mobile-top"><span class="logo-text">Aratsa</span><div class="mt-actions"><button type="button" class="icon-btn has-badge" data-on-click="handleNavClick('notifications')" aria-label="Etkinlikler"><i class="fa-regular fa-heart"></i><b class="badge" id="badge-act-m" hidden></b></button><button type="button" class="icon-btn has-badge" data-on-click="openDM()" aria-label="Mesajlar"><i class="fa-regular fa-paper-plane"></i><b class="badge" id="badge-dm-m" hidden></b></button></div></header>
     <!-- SOL KENAR ÇUBUĞU (SIDEBAR) -->
     <aside class="sidebar">
       <div class="logo">
@@ -40,10 +40,10 @@
         </button>
         <button type="button" class="nav-item" data-on-click="openDM()">
           <i class="fa-regular fa-paper-plane"></i> <span>Mesajlar</span>
-        </button>
+        <b class="badge" id="badge-dm" hidden></b></button>
         <button type="button" class="nav-item" data-on-click="handleNavClick('notifications', this)">
-          <i class="fa-regular fa-heart"></i> <span>Bildirimler</span>
-        </button>
+          <i class="fa-regular fa-heart"></i> <span>Etkinlikler</span>
+        <b class="badge" id="badge-act" hidden></b></button>
         <button type="button" class="nav-item" id="nav-create-btn" data-on-click="handleCreatePostClick()">
           <i class="fa-regular fa-square-plus"></i> <span>Oluştur</span>
         </button>
@@ -128,7 +128,7 @@
           </div>
           <div class="form-group">
             <label>Şifre:</label>
-            <input type="password" id="auth-password" placeholder="En az 6 karakter" required minlength="6">
+            <input type="password" id="auth-password" placeholder="En az 8 karakter" required minlength="8">
           </div>
           <div class="legal-notice-box" id="legal-notice-box" style="display: none;">
             <p class="legal-notice-text">
@@ -183,8 +183,16 @@
       </div>
       <div class="modal-body">
         <div class="seg" id="create-mode"><button type="button" class="seg-btn active" data-mode="post" data-on-click="setCreateMode('post')">Gönderi</button><button type="button" class="seg-btn" data-mode="story" data-on-click="setCreateMode('story')">Hikaye (24 saat)</button></div>
-        <div class="media-type-selector seg"><label class="seg-opt"><input type="radio" name="media-type" value="image" checked id="radio-image"> Fotoğraf</label><label class="seg-opt"><input type="radio" name="media-type" value="video" id="radio-video"> Video</label></div>
-        <label class="file-drop-area" id="file-drop-zone"><i class="fa-solid fa-cloud-arrow-up"></i><span id="file-label-text">Dosya seç</span><input type="file" id="media-file-input" accept="image/*,video/mp4,video/webm,video/quicktime" style="display: none;" data-on-change="handleFileSelect(this)"></label>
+        <div class="seg media-type-selector" id="type-seg">
+          <label class="seg-opt" id="opt-image"><input type="radio" name="media-type" value="image" checked id="radio-image"><i class="fa-regular fa-image"></i><span>Fotoğraf</span></label>
+          <label class="seg-opt" id="opt-video"><input type="radio" name="media-type" value="video" id="radio-video"><i class="fa-solid fa-film"></i><span>Video</span></label>
+        </div>
+        <label class="file-drop-area" id="file-drop-zone">
+          <div class="drop-idle" id="drop-idle"><i class="fa-solid fa-cloud-arrow-up"></i><span id="file-label-text">Dosya seç veya buraya sürükle</span><small>Fotoğraf en fazla 20 MB, video en fazla 100 MB</small></div>
+          <div class="drop-preview" id="drop-preview" hidden></div>
+          <input type="file" id="media-file-input" accept="image/*,video/mp4,video/webm,video/quicktime" style="display: none;" data-on-change="handleFileSelect(this)">
+        </label>
+        <div class="compress-info" id="compress-info" hidden></div>
         <input type="hidden" id="new-media-url">
         <div class="form-group" style="margin-top: 12px;">
           <label>Açıklama:</label>
@@ -229,30 +237,49 @@
   </div></div>
 
   <!-- YORUMLAR PANELİ -->
-  <div class="modal-overlay" id="comments-modal"><div class="modal-box">
-    <div class="modal-header"><h3>Yorumlar</h3><button type="button" class="close-modal-btn" data-on-click="closeCommentsModal()"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="modal-body">
-      <div class="comments-list" id="comments-modal-list"></div>
-      <form class="dm-form" data-on-submit="event.preventDefault(); submitPanelComment();"><input id="comments-input" placeholder="Yorum ekle..." maxlength="500" autocomplete="off"><button type="submit" class="primary-btn">Paylaş</button></form>
+  <div class="modal-overlay sheet" id="comments-modal"><div class="modal-box comments-box">
+    <div class="modal-header">
+      <div class="ch-title"><h3>Yorumlar</h3><small id="comments-sub"></small></div>
+      <button type="button" class="close-modal-btn" data-on-click="closeCommentsModal()" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button>
     </div>
+    <div class="comments-list" id="comments-modal-list"></div>
+    <form class="comment-composer" data-on-submit="event.preventDefault(); submitPanelComment();">
+      <input id="comments-input" placeholder="Yorum ekle..." maxlength="500" autocomplete="off">
+      <button type="submit" class="send-btn" aria-label="Gönder"><i class="fa-solid fa-paper-plane"></i></button>
+    </form>
   </div></div>
 
-  <!-- MESAJLAR -->
-  <div class="modal-overlay" id="dm-modal"><div class="modal-box dm-box">
-    <div class="modal-header"><button type="button" class="close-modal-btn" id="dm-back" data-on-click="dmBack()" style="display:none"><i class="fa-solid fa-arrow-left"></i></button><h3 id="dm-title">Mesajlar</h3><button type="button" class="close-modal-btn" data-on-click="closeDM()"><i class="fa-solid fa-xmark"></i></button></div>
-    <div class="modal-body">
-      <div id="dm-list-view">
-        <form class="dm-form" data-on-submit="event.preventDefault(); dmOpenFromInput();"><input id="dm-user-input" placeholder="Kullanıcı adı yaz..." autocomplete="off" autocapitalize="off" data-on-input="dmSuggest()"><button type="submit" class="primary-btn">Mesaj</button></form>
-        <div id="dm-suggest"></div>
-        <div id="dm-convos"></div>
-        <p class="dm-note"><i class="fa-solid fa-lock"></i> Mesajlar şifrelenmez; yalnızca konuşmanın tarafları ve site yöneticisi okuyabilir.</p>
+  <!-- MESAJLAR (tam ekran) -->
+  <section class="dm-screen" id="dm-screen" aria-label="Mesajlar" hidden>
+    <aside class="dm-side">
+      <header class="dm-side-head">
+        <button type="button" class="icon-btn" data-on-click="closeDM()" aria-label="Kapat"><i class="fa-solid fa-arrow-left"></i></button>
+        <h2>Mesajlar</h2>
+      </header>
+      <div class="dm-search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="dm-search" placeholder="Kişi veya mesaj ara..." autocomplete="off" maxlength="40" data-on-input="dmSearch()"></div>
+      <div class="dm-scroll">
+        <div class="dm-results" id="dm-results" hidden></div>
+        <div class="dm-list" id="dm-list"></div>
       </div>
-      <div id="dm-chat-view" style="display:none">
+    </aside>
+    <main class="dm-main">
+      <div class="dm-empty" id="dm-empty"><i class="fa-regular fa-paper-plane"></i><h3>Mesajların</h3><p>Soldan bir sohbet seç ya da arama kutusundan bir kişi bul.</p></div>
+      <section class="dm-chat" id="dm-chat" hidden>
+        <header class="dm-chat-head">
+          <button type="button" class="icon-btn dm-back" data-on-click="dmBack()" aria-label="Sohbetlere dön"><i class="fa-solid fa-arrow-left"></i></button>
+          <span class="avatar-ini" id="dm-avatar"></span>
+          <button type="button" class="dm-peer" id="dm-title" data-on-click="dmProfile()"></button>
+        </header>
         <div class="dm-thread" id="dm-thread"></div>
-        <form class="dm-form" data-on-submit="event.preventDefault(); dmSend();"><input id="dm-input" placeholder="Mesaj yaz..." maxlength="1000" autocomplete="off"><button type="submit" class="dm-send" aria-label="Gönder"><i class="fa-solid fa-paper-plane"></i></button></form>
-      </div>
-    </div>
-  </div></div>
+        <div class="dm-editbar" id="dm-editbar" hidden><i class="fa-solid fa-pen"></i><span>Mesaj düzenleniyor</span><button type="button" data-on-click="dmCancelEdit()" aria-label="Vazgeç"><i class="fa-solid fa-xmark"></i></button></div>
+        <form class="dm-form" data-on-submit="event.preventDefault(); dmSend();">
+          <input id="dm-input" placeholder="Mesaj yaz..." maxlength="1000" autocomplete="off">
+          <button type="submit" class="dm-send" aria-label="Gönder"><i class="fa-solid fa-paper-plane"></i></button>
+        </form>
+      </section>
+    </main>
+  </section>
+  <div class="msg-menu" id="msg-menu" hidden></div>
 
   <!-- PROFİL -->
   <div class="modal-overlay" id="profile-modal"><div class="modal-box prof-box">
@@ -267,7 +294,7 @@
       <div class="form-group"><label for="reset-email">E-posta</label><input type="email" id="reset-email" autocomplete="email" required></div>
       <div id="reset-step2" style="display: none;">
         <div class="form-group"><label for="reset-code">E-postana gelen 6 haneli kod</label><input type="text" id="reset-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
-        <div class="form-group"><label for="reset-pw">Yeni şifre (en az 6 karakter)</label><input type="password" id="reset-pw" minlength="6" autocomplete="new-password"></div>
+        <div class="form-group"><label for="reset-pw">Yeni şifre (en az 8 karakter)</label><input type="password" id="reset-pw" minlength="8" autocomplete="new-password"></div>
       </div>
       <div class="auth-error-msg" id="reset-error"></div>
       <div id="ts-reset" class="ts-box"></div>
@@ -278,10 +305,15 @@
   <!-- HİKAYE GÖRÜNTÜLEYİCİ -->
   <div class="story-viewer" id="story-viewer">
     <div class="sv-bars" id="sv-bars"></div>
-    <div class="sv-head"><span id="sv-user"></span><small id="sv-time"></small><span class="sv-spacer"></span><button type="button" class="sv-btn" id="sv-action" data-on-click="storyAction()"></button><button type="button" class="sv-btn" data-on-click="closeStory()" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="sv-head"><span class="avatar-ini sv-avatar" id="sv-avatar"></span><span class="sv-user" id="sv-user"></span><small id="sv-time"></small><span class="sv-spacer"></span><button type="button" class="sv-btn" id="sv-action" data-on-click="storyAction()"></button><button type="button" class="sv-btn" data-on-click="closeStory()" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button></div>
     <div class="sv-media" id="sv-media"></div>
     <button type="button" class="sv-nav sv-prev" data-on-click="storyStep(-1)" aria-label="Önceki"></button>
     <button type="button" class="sv-nav sv-next" data-on-click="storyStep(1)" aria-label="Sonraki"></button>
+    <div class="sv-foot" id="sv-foot">
+      <form class="sv-reply" id="sv-reply" data-on-submit="event.preventDefault(); storyComment();"><input id="sv-comment-input" placeholder="Hikayeye yorum yaz..." maxlength="300" autocomplete="off"><button type="submit" class="send-btn" aria-label="Gönder"><i class="fa-solid fa-paper-plane"></i></button></form>
+      <div class="sv-owner" id="sv-owner" hidden><button type="button" class="sv-chip" data-on-click="storyViewers()"><i class="fa-regular fa-eye"></i><span id="sv-views">0</span> izlenme</button><button type="button" class="sv-chip" data-on-click="storyComments()"><i class="fa-regular fa-comment"></i><span id="sv-ccount">0</span> yorum</button></div>
+    </div>
+    <div class="sv-sheet" id="sv-sheet" hidden><div class="sv-sheet-head"><b id="sv-sheet-title"></b><button type="button" class="close-modal-btn" data-on-click="closeStorySheet()" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button></div><div class="sv-sheet-body" id="sv-sheet-body"></div></div>
   </div>
 
   <div id="toast-container" class="toast-container"></div>

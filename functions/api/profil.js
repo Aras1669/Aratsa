@@ -1,5 +1,5 @@
 // Profiller yalnızca giriş yapmış kullanıcılara açıktır.
-import { json, readBody, getUser, N, isName } from '../_lib.js';
+import { json, readBody, getUser, N, isName, cleanText } from '../_lib.js';
 
 export async function onRequest({ request, env }) {
   const me = await getUser(request, env);
@@ -7,7 +7,7 @@ export async function onRequest({ request, env }) {
   const db = env.DB;
 
   if (request.method === 'POST') { // kendi biyografin
-    const bio = String((await readBody(request)).bio || '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 150);
+    const bio = cleanText((await readBody(request)).bio, 150);
     await db.prepare('UPDATE kullanicilar SET bio = ? WHERE id = ?').bind(bio, me.id).run();
     return json({ success: true, bio });
   }

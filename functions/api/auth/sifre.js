@@ -1,5 +1,5 @@
 // Şifre sıfırlama: e-postadaki kodla yeni şifre belirlenir, tüm oturumlar kapanır.
-import { json, readBody, N, readPw64, validPw64, decodePw } from '../../_lib.js';
+import { json, readBody, N, readPw64, validPw64, decodePw, zayifSifre, SIFRE_HATA } from '../../_lib.js';
 import { checkCode } from '../../_kod.js';
 
 export async function onRequestPost({ request, env }) {
@@ -7,7 +7,7 @@ export async function onRequestPost({ request, env }) {
   const b = await readBody(request);
   const mail = N(b.email).trim(), pw = readPw64(b);
   const plain = validPw64(pw) ? decodePw(pw) : '';
-  if (plain.length < 6 || plain.length > 128) return json({ error: 'Şifre 6-128 karakter olmalı.' }, 400);
+  if (plain.length > 128 || zayifSifre(plain)) return json({ error: SIFRE_HATA }, 400);
   if (!(await checkCode(env, mail, 'sifre', b.code))) return json({ error: 'Kod hatalı veya süresi dolmuş.' }, 400);
   const u = await env.DB.prepare("SELECT id FROM kullanicilar WHERE eposta = ? AND durum = 'aktif'").bind(mail).first();
   if (!u) return json({ error: 'Kod hatalı veya süresi dolmuş.' }, 400);

@@ -1,4 +1,4 @@
-import { json, readBody, readPw64, validPw64, decodePw, createSession, pub, sha, limited, bump, now, validUsername, sessionCookie } from '../../_lib.js';
+import { json, readBody, readPw64, validPw64, decodePw, createSession, pub, sha, limited, bump, now, validUsername, sessionCookie, zayifSifre, SIFRE_HATA } from '../../_lib.js';
 import { checkCode } from '../../_kod.js';
 
 export async function onRequestPost({ request, env }) {
@@ -10,7 +10,7 @@ export async function onRequestPost({ request, env }) {
   const plain = validPw64(pw) ? decodePw(pw) : '';
   if (!validUsername(isim)) return json({ error: 'Kullanıcı adı 3-20 karakter olmalı; yalnızca harf (a-z), rakam, _ ve . kullanılabilir (tire ve boşluk yok).' }, 400);
   if (!/^[^\s@:]+@[^\s@]+\.[^\s@]+$/.test(mail) || mail.length > 120) return json({ error: 'Geçersiz e-posta formatı.' }, 400);
-  if (plain.length < 6 || plain.length > 128) return json({ error: 'Şifre 6-128 karakter olmalı.' }, 400);
+  if (plain.length > 128 || zayifSifre(plain)) return json({ error: SIFRE_HATA }, 400);
 
   const rk = 'kayit:' + (await sha(request.headers.get('CF-Connecting-IP') || ''));
   if (await limited(env, rk, 5)) return json({ error: 'Çok fazla kayıt denemesi. Bir saat sonra tekrar deneyin.' }, 429);

@@ -1,4 +1,4 @@
-import { json, readBody, getUser, N, limited, bump, isName } from '../_lib.js';
+import { json, readBody, getUser, N, limited, bump, isName, now } from '../_lib.js';
 
 export async function onRequest({ request, env }) {
   const me = await getUser(request, env);
@@ -18,6 +18,7 @@ export async function onRequest({ request, env }) {
   if (!isName(t) || t === mine) return json({ error: 'Geçersiz kullanıcı.' }, 400);
   if (!(await db.prepare('SELECT 1 AS x FROM kullanicilar WHERE kullanici_adi = ?').bind(t).first())) return json({ error: 'Kullanıcı bulunamadı.' }, 404);
   const on = action === 'follow';
-  await (on ? db.prepare('INSERT OR IGNORE INTO takipler (takip_eden, takip_edilen) VALUES (?,?)') : db.prepare('DELETE FROM takipler WHERE takip_eden = ? AND takip_edilen = ?')).bind(mine, t).run();
+  const res = await (on ? db.prepare('INSERT OR IGNORE INTO takipler (takip_eden, takip_edilen) VALUES (?,?)') : db.prepare('DELETE FROM takipler WHERE takip_eden = ? AND takip_edilen = ?')).bind(mine, t).run();
+  if (on && res.meta.changes === 1) await db.prepare('INSERT OR IGNORE INTO bildirimler (id, alici, tur, kaynak, hedef_id, metin, tarih) VALUES (?,?,?,?,?,?,?)').bind(crypto.randomUUID(), t, 'takip', mine, '', '', now()).run();
   return json({ success: true, following: on });
 }

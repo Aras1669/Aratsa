@@ -8,8 +8,8 @@ export async function onRequest({ request, env }) {
   const db = env.DB;
 
   if (request.method === 'GET') {
-    const { results } = await db.prepare('SELECT id, kullanici_id, kullanici_adi, medya_url, medya_tipi, tarih, bitis FROM hikayeler WHERE bitis > ? ORDER BY tarih').bind(now()).all();
-    return json(results.map((s) => ({ id: s.id, username: s.kullanici_adi, media_url: s.medya_url, media_type: s.medya_tipi, created_at: s.tarih, expires_at: s.bitis, mine: s.kullanici_id === me.id })));
+    const { results } = await db.prepare('SELECT id, kullanici_id, kullanici_adi, medya_url, medya_tipi, tarih, bitis, (SELECT COUNT(*) FROM hikaye_goruntuleme g WHERE g.hikaye_id = hikayeler.id) AS izlenme, (SELECT COUNT(*) FROM hikaye_yorumlari c WHERE c.hikaye_id = hikayeler.id) AS yorum FROM hikayeler WHERE bitis > ? ORDER BY tarih').bind(now()).all();
+    return json(results.map((s) => ({ id: s.id, username: s.kullanici_adi, media_url: s.medya_url, media_type: s.medya_tipi, created_at: s.tarih, expires_at: s.bitis, mine: s.kullanici_id === me.id, views: s.kullanici_id === me.id ? s.izlenme : null, comments: s.kullanici_id === me.id ? s.yorum : null })));
   }
   if (request.method === 'POST') {
     const url = String((await readBody(request)).media_url || '');
